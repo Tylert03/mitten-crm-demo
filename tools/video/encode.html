@@ -1,0 +1,144 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Walkthrough recorder</title>
+<body style="margin:0;background:#111">
+<canvas id="c"></canvas>
+<script>
+// Plays the saved frames on a canvas, draws the pointer, the captions and the two cards on top, and writes an
+// H.264 .mp4 with the browser's own encoder. make-video.cjs opens this page; it is not part of the demo site.
+// ?still=<frame number> draws one frame and stops, for looking at a single picture.
+(async () => {
+  try {
+    const m = await (await fetch('/__video/manifest.json')).json();
+    const { fps, width: W, height: H, scale: S, band, captions, images, frames } = m;
+    const canvas = document.getElementById('c'); canvas.width = W; canvas.height = H;
+    const g = canvas.getContext('2d', { alpha: false });
+    const GOLD = '#d5ae4c', INK = '#141414', FONT = 'Arial, Helvetica, sans-serif';
+    const logo = await createImageBitmap(await (await fetch('/img/mitten-logo.png')).blob());
+    const LOGO = [0.14, 0.32, 0.72, 0.36]; // the part of the square logo file that holds the mark
+
+    const cache = new Map();
+    const picture = async (i) => {
+      if (cache.has(i)) return cache.get(i);
+      const bmp = await createImageBitmap(await (await fetch('/__video/frames/' + images[i])).blob());
+      cache.set(i, bmp);
+      if (cache.size > 6) { const old = cache.keys().next().value; cache.get(old).close(); cache.delete(old); }
+      return bmp;
+    };
+
+    const fit = (text, size, weight, max) => { let s = size; do { g.font = `${weight} ${s}px ${FONT}`; s -= 1; } while (g.measureText(text).width > max && s > 12); };
+    const pointer = (x, y, press) => {
+      const k = S * 1.25;
+      if (press > 0) { g.save(); g.globalAlpha = 0.75 * (1 - press); g.strokeStyle = GOLD; g.lineWidth = 3 * S; g.beginPath(); g.arc(x, y, (6 + 22 * press) * S, 0, Math.PI * 2); g.stroke(); g.restore(); }
+      g.save(); g.translate(x, y); const dip = press > 0 && press < 0.5 ? 0.9 : 1; g.scale(k * dip, k * dip);
+      g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 5 * S; g.shadowOffsetY = 1.5 * S;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 17); g.lineTo(4.2, 13.2); g.lineTo(7, 19.6); g.lineTo(9.6, 18.5); g.lineTo(6.9, 12.2); g.lineTo(12.4, 12.2); g.closePath();
+      g.fillStyle = '#fff'; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 1.3; g.strokeStyle = '#111'; g.lineJoin = 'round'; g.stroke(); g.restore();
+    };
+    const bandBar = (cap, a) => {
+      const h = band * S, top = H - h;
+      g.fillStyle = INK; g.fillRect(0, top, W, h); g.fillStyle = GOLD; g.fillRect(0, top, W, 3 * S);
+      // the mark, small, at the right
+      const lh = h * 0.62, lw = lh * (LOGO[2] / LOGO[3]) * (logo.width / logo.height);
+      g.drawImage(logo, LOGO[0] * logo.width, LOGO[1] * logo.height, LOGO[2] * logo.width, LOGO[3] * logo.height, W - lw - 28 * S, top + (h - lh) / 2 + 1.5 * S, lw, lh);
+      if (cap < 0 || a <= 0) return;
+      const [label, text] = captions[cap];
+      g.save(); g.globalAlpha = a; g.textBaseline = 'middle'; const mid = top + h / 2 + 1.5 * S, x0 = 32 * S;
+      g.font = `700 ${13 * S}px ${FONT}`; g.fillStyle = GOLD; const lab = label.toUpperCase();
+      try { g.letterSpacing = `${1.4 * S}px`; } catch {}
+      g.fillText(lab, x0, mid); const lwid = g.measureText(lab).width; try { g.letterSpacing = '0px'; } catch {}
+      g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x0 + lwid + 16 * S, mid - 13 * S, 1.5 * S, 26 * S);
+      const tx = x0 + lwid + 33 * S; fit(text, 22 * S, 400, W - lw - 28 * S - tx - 30 * S); g.fillStyle = '#fff'; g.fillText(text, tx, mid + (1 - a) * 6 * S);
+      g.restore();
+    };
+    const card = (which, a) => {
+      g.save(); g.globalAlpha = a; g.fillStyle = '#0d0d0d'; g.fillRect(0, 0, W, H);
+      const grad = g.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, W * 0.55); grad.addColorStop(0, 'rgba(213,174,76,.16)'); grad.addColorStop(1, 'rgba(213,174,76,0)'); g.fillStyle = grad; g.fillRect(0, 0, W, H);
+      const lw = 430 * S, lh = lw * (LOGO[3] / LOGO[2]) * (logo.height / logo.width);
+      g.drawImage(logo, LOGO[0] * logo.width, LOGO[1] * logo.height, LOGO[2] * logo.width, LOGO[3] * logo.height, (W - lw) / 2, H * 0.13, lw, lh);
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const cx = W / 2;
+      const small = (t, y) => { g.font = `700 ${14 * S}px ${FONT}`; g.fillStyle = GOLD; try { g.letterSpacing = `${3 * S}px`; } catch {} g.fillText(t, cx, y); try { g.letterSpacing = '0px'; } catch {} };
+      if (which === 0) {
+        small('MITTEN CRM', H * 0.57);
+        g.font = `700 ${44 * S}px ${FONT}`; g.fillStyle = '#fff'; g.fillText('The job board a roofing company', cx, H * 0.67); g.fillText('built for itself.', cx, H * 0.67 + 54 * S);
+        g.font = `400 ${19 * S}px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('A short look at the real screens, with a sample company.', cx, H * 0.67 + 104 * S);
+      } else {
+        small('THIS WAS THE SHORT VERSION', H * 0.57);
+        g.font = `700 ${44 * S}px ${FONT}`; g.fillStyle = '#fff'; g.fillText('See it run on your jobs.', cx, H * 0.665);
+        g.font = `400 ${19 * S}px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('Ask Mitten, door knocking, photos, payments, signing, reports and more.', cx, H * 0.665 + 44 * S);
+        const t = 'Request a walkthrough:  info@gomitten.com'; g.font = `700 ${20 * S}px ${FONT}`; const tw = g.measureText(t).width + 56 * S, by = H * 0.665 + 78 * S, bh = 52 * S;
+        g.fillStyle = GOLD; g.beginPath(); g.roundRect(cx - tw / 2, by, tw, bh, 8 * S); g.fill(); g.fillStyle = '#141414'; g.textBaseline = 'middle'; g.fillText(t, cx, by + bh / 2 + 1 * S);
+      }
+      g.restore();
+    };
+    const draw = async (f) => {
+      const [img, x, y, press, cap, capA, from, mix, cardNo, cardA] = f;
+      if (from >= 0) { g.drawImage(await picture(from), 0, 0, W, H); g.globalAlpha = mix; g.drawImage(await picture(img), 0, 0, W, H); g.globalAlpha = 1; }
+      else g.drawImage(await picture(img), 0, 0, W, H);
+      bandBar(cap, capA);
+      if (!(cardNo >= 0 && cardA >= 1)) pointer(x * S, y * S, press);
+      if (cardNo >= 0 && cardA > 0) card(cardNo, cardA);
+    };
+
+    const still = new URLSearchParams(location.search).get('still');
+    if (still !== null) { await draw(frames[Math.min(frames.length - 1, +still)]); canvas.style.width = '100vw'; window.__done = { still: +still }; return; }
+
+    // ---------- encode ----------
+    let config = null;
+    for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.42001f']) {
+      const c = { codec, width: W, height: H, bitrate: 8_000_000, framerate: fps, latencyMode: 'quality', avc: { format: 'avc' } };
+      try { if ((await VideoEncoder.isConfigSupported(c)).supported) { config = c; break; } } catch {}
+    }
+    if (!config) throw new Error('this browser has no H.264 encoder');
+    const samples = []; let description = null, failed = null;
+    const enc = new VideoEncoder({
+      output: (chunk, meta) => { if (meta?.decoderConfig?.description) description = new Uint8Array(meta.decoderConfig.description); const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); samples.push({ d, key: chunk.type === 'key' }); },
+      error: (e) => { failed = e; },
+    });
+    enc.configure(config);
+    for (let i = 0; i < frames.length; i++) {
+      if (failed) throw failed;
+      await draw(frames[i]);
+      const vf = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+      enc.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
+      while (enc.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 2));
+      window.__progress = i;
+    }
+    await enc.flush(); enc.close();
+    if (failed) throw failed;
+    if (!description) throw new Error('the encoder gave no stream description');
+
+    // ---------- a plain .mp4 around the stream (index first, so it starts playing at once on the web) ----------
+    const cat = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
+    const u32 = (...v) => { const b = new Uint8Array(v.length * 4), dv = new DataView(b.buffer); v.forEach((x, i) => dv.setUint32(i * 4, x)); return b; };
+    const u16 = (...v) => { const b = new Uint8Array(v.length * 2), dv = new DataView(b.buffer); v.forEach((x, i) => dv.setUint16(i * 2, x)); return b; };
+    const str = (s) => new TextEncoder().encode(s);
+    const zero = (n) => new Uint8Array(n);
+    const box = (type, ...p) => { const body = cat(...p); return cat(u32(body.length + 8), str(type), body); };
+    const full = (type, version, flags, ...p) => box(type, u32((version << 24) | flags), ...p);
+    const matrix = u32(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000);
+    const TS = fps * 1000, DELTA = 1000, n = samples.length, movieMs = Math.round(n * 1000 / fps);
+    const moov = (first) => {
+      let o = first; const offsets = samples.map((s) => { const at = o; o += s.d.length; return at; });
+      const keys = samples.map((s, i) => (s.key ? i + 1 : 0)).filter(Boolean);
+      const stbl = box('stbl',
+        full('stsd', 0, 0, u32(1), box('avc1', zero(6), u16(1), zero(16), u16(W, H), u32(0x480000, 0x480000), u32(0), u16(1), zero(32), u16(0x18, 0xffff), box('avcC', description))),
+        full('stts', 0, 0, u32(1, n, DELTA)),
+        full('stss', 0, 0, u32(keys.length, ...keys)),
+        full('stsc', 0, 0, u32(1, 1, 1, 1)),
+        full('stsz', 0, 0, u32(0, n, ...samples.map((s) => s.d.length))),
+        full('stco', 0, 0, u32(n, ...offsets)));
+      const minf = box('minf', full('vmhd', 0, 1, zero(8)), box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), stbl);
+      const mdia = box('mdia', full('mdhd', 0, 0, u32(0, 0, TS, n * DELTA), u16(0x55c4, 0)), full('hdlr', 0, 0, u32(0), str('vide'), zero(12), str('VideoHandler\0')), minf);
+      const trak = box('trak', full('tkhd', 0, 3, u32(0, 0, 1, 0, movieMs), zero(8), u16(0, 0, 0, 0), matrix, u32(W << 16, H << 16)), mdia);
+      return box('moov', full('mvhd', 0, 0, u32(0, 0, 1000, movieMs, 0x10000), u16(0x100, 0), zero(8), matrix, zero(24), u32(2)), trak);
+    };
+    const ftyp = box('ftyp', str('isom'), u32(0x200), str('isomiso2avc1mp41'));
+    const size = ftyp.length + moov(0).length + 8;
+    const file = new Blob([ftyp, moov(size), u32(samples.reduce((a, s) => a + s.d.length, 0) + 8), str('mdat'), ...samples.map((s) => s.d)], { type: 'video/mp4' });
+    const r = await fetch('/__video/save?name=walkthrough.mp4', { method: 'POST', body: file });
+    if (!r.ok) throw new Error('could not save the video');
+    window.__done = { frames: n, seconds: +(n / fps).toFixed(1), bytes: file.size, codec: config.codec, keyframes: samples.filter((s) => s.key).length };
+  } catch (e) { window.__error = { error: String(e && e.message || e) }; }
+})();
+</script>

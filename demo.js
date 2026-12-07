@@ -61,6 +61,8 @@
   const tour = h('nav', 'demo-tour'); tour.setAttribute('aria-label', 'Demo tour');
   STEPS.forEach(([href, label], i) => { const a = h('a', i + 1 === step ? 'on' : ''); a.href = href; a.append(h('b', '', String(i + 1)), h('span', '', label)); if (i + 1 === step) a.setAttribute('aria-current', 'step'); tour.append(a); });
   const actions = h('div', 'demo-actions');
+  const watch = h('button', 'demo-watch'); watch.type = 'button'; watch.setAttribute('aria-label', 'Watch the 90-second video tour'); watch.append(h('span', '', 'Watch the Video'));
+  actions.append(watch);
   if (step < STEPS.length) { const next = h('a', 'demo-next'); next.href = STEPS[step][0]; next.append(h('small', '', 'Next'), h('span', '', STEPS[step][1])); actions.append(next); }
   actions.append(cta('demo-cta'));
   bar.append(about, tour, actions);
@@ -70,7 +72,7 @@
   const card = (eyebrow, title, body, primary) => {
     dialog.replaceChildren();
     const row = h('div', 'demo-card-actions');
-    if (primary) { const a = h('a', 'demo-cta', primary[1]); a.href = primary[0]; row.append(a, cta('demo-quiet')); } else row.append(cta('demo-cta'));
+    if (primary) { const a = h('a', 'demo-cta', primary[1]); a.href = primary[0]; row.append(a); if (primary[0] === '#start') { const v = h('button', 'demo-quiet', 'Watch the 90-Second Video'); v.type = 'button'; v.addEventListener('click', () => { dialog.close(); play(); }); row.append(v); } row.append(cta('demo-quiet')); } else row.append(cta('demo-cta'));
     if (!primary || primary[0] !== '#start') { const close = h('button', 'demo-quiet', primary ? 'Close' : 'Keep Looking'); close.type = 'button'; close.addEventListener('click', () => dialog.close()); row.append(close); }
     dialog.append(h('p', 'demo-eyebrow', eyebrow), h('h2', '', title), h('p', 'demo-body', body), row);
     if (!dialog.open) dialog.showModal();
@@ -78,10 +80,33 @@
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
   const lock = (key) => { const [title, body, primary] = LOCKED[key] || LOCKED.more; card(primary ? 'In this demo' : 'In the full CRM', title, body, primary); };
 
+  // ---- the video tour: the same screens as a 90-second film. It loads only when someone asks for it. ----
+  const film = h('dialog', 'demo-ui demo-video'); film.setAttribute('aria-label', 'Mitten CRM video tour');
+  let video = null;
+  const play = () => {
+    if (!video) {
+      const head = h('div', 'demo-video-head'), name = h('div'); name.append(h('small', '', 'Mitten CRM'), h('strong', '', 'The 90-second tour'));
+      const x = h('button', 'demo-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close the video'); x.addEventListener('click', () => film.close());
+      head.append(name, x);
+      const frame = h('div', 'demo-video-frame idle');
+      video = h('video'); video.controls = true; video.playsInline = true; video.preload = 'none'; video.poster = 'video/poster.jpg'; video.src = 'video/mitten-crm-walkthrough.mp4';
+      const start = h('button', 'demo-play'); start.type = 'button'; start.setAttribute('aria-label', 'Play the video');
+      start.addEventListener('click', () => video.play());
+      video.addEventListener('play', () => frame.classList.remove('idle'));
+      frame.append(video, start);
+      const foot = h('div', 'demo-video-foot'); foot.append(h('span', '', 'No sound. The captions tell the story.'), cta('demo-cta'));
+      film.append(head, frame, foot);
+    }
+    if (!film.open) film.showModal();
+  };
+  film.addEventListener('close', () => { if (video) video.pause(); });
+  film.addEventListener('click', (e) => { if (e.target === film) film.close(); });
+  watch.addEventListener('click', play);
+
   const toast = h('div', 'demo-ui demo-toast'); toast.setAttribute('role', 'status'); let hide;
   const nudge = () => { toast.textContent = 'Sample data. That control works in the real CRM.'; toast.classList.add('on'); clearTimeout(hide); hide = setTimeout(() => toast.classList.remove('on'), 2600); };
 
-  document.body.append(bar, dialog, toast);
+  document.body.append(bar, dialog, film, toast);
 
   // ---- what a click does ----
   const says = (el) => ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '') + ' ' + el.textContent).replace(/\s+/g, ' ').trim();
@@ -127,6 +152,8 @@
 
   // ---- the first visit ----
   let seen = false; try { seen = sessionStorage.getItem('mitten-demo-welcome') === '1'; sessionStorage.setItem('mitten-demo-welcome', '1'); } catch {}
-  if (!seen && step === 1) card('Mitten CRM', 'The job board a roofing company built for itself.', 'These are the real screens, filled with a made-up company. Look over the dashboard, open a job, check the production board. Anything locked, we will show you live with real jobs.', ['#start', 'Start Looking']);
+  // A link that ends in #video opens straight on the video.
+  if (location.hash === '#video') { history.replaceState(null, '', location.pathname); play(); }
+  else if (!seen && step === 1) card('Mitten CRM', 'The job board a roofing company built for itself.', 'These are the real screens, filled with a made-up company. Look over the dashboard, open a job, check the production board. Anything locked, we will show you live with real jobs.', ['#start', 'Start Looking']);
   dialog.addEventListener('click', (e) => { const a = e.target.closest('a[href="#start"]'); if (a) { e.preventDefault(); dialog.close(); } });
 })();

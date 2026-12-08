@@ -35,7 +35,7 @@ const CAPTIONS = [
   ['Contract Worksheet', 'Line by line. The total is the job’s value.'],
   ['Production', 'One job, every trade, with the forecast for each roof day.'],
   ['Roof Calendar', 'Crews, dates and weather flags for the week.'],
-  ['And there is more', 'Ask Mitten, door knocking, photos, payments, reports. We show those live.'],
+  ['And there is more', 'Ask Xpert, door knocking, photos, payments, reports. We show those live.'],
 ];
 
 // ---------- the local server: the demo, the frames, and where the finished video lands ----------
@@ -82,7 +82,7 @@ async function tab(width, height, scale) {
 
 // What runs inside every demo page before it draws: no welcome card, no tour bar (the video has its own captions).
 const IN_PAGE = `
-try { sessionStorage.setItem('mitten-demo-welcome', '1'); } catch {}
+try { sessionStorage.setItem('xpert-demo-welcome', '1'); } catch {}
 addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{scroll-behavior:auto!important}:root{--demo-bar:${BAND}px!important}.demo-bar,.demo-toast,.demo-open-tag{display:none!important}.job-card.demo-open-job{outline:none!important}*{caret-color:transparent!important}'; document.head.append(s); });
 window.__v = {
   el(sel, text) { const all = [...document.querySelectorAll(sel)].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }); const hits = text ? all.filter((e) => e.textContent.replace(/\\s+/g, ' ').trim().toLowerCase().startsWith(text.toLowerCase())) : all; return hits.find((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight - ${BAND}; }) || hits[0]; },
@@ -197,7 +197,7 @@ window.__v = {
     await scrollBy(260, 1.5); hold(2.0);
 
     // What is held back.
-    await point('.ask-mitten-button', '', 0.9); hold(0.2);
+    await point('.ask-xpert-button', '', 0.9); hold(0.2);
     await clickHere();
     caption(10); hold(3.4);
 
@@ -210,7 +210,22 @@ window.__v = {
     console.log(`${frames.length} frames (${(frames.length / FPS).toFixed(1)} s) from ${images.length} pictures. Recording…`);
     return frames.length;
     };
-    const total = ENCODE_ONLY ? JSON.parse(fs.readFileSync(path.join(work, 'manifest.json'), 'utf8')).frames.length : await film();
+    // STILLS=1: the two still pictures the site uses, from the demo as it is now. preview.jpg is the picture a shared
+    // link shows; video/poster.jpg is what the player shows before it starts (it needs the saved frames).
+    if (process.env.STILLS === '1') {
+      const ready = async (S, file) => { const loaded = once('Page.loadEventFired', S); await send('Page.navigate', { url: BASE + file }, S); await loaded; await sleep(800); };
+      const P = await tab(1200, 630, 1);
+      await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { sessionStorage.setItem('xpert-demo-welcome', '1'); } catch {}` }, P);
+      await ready(P, 'index.html');
+      fs.writeFileSync(path.join(root, 'preview.jpg'), Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 86 }, P)).data, 'base64'));
+      const E = await tab(W, H, SCALE);
+      await ready(E, '__video/encode.html?still=' + (Number(process.env.POSTER_FRAME) || 170));
+      for (let i = 0; i < 60; i++) { const r = await send('Runtime.evaluate', { expression: 'JSON.stringify(window.__done || window.__error || null)', returnByValue: true }, E); const v = JSON.parse(r.result.value); if (v && v.error) throw new Error('poster: ' + v.error); if (v) break; await sleep(250); }
+      fs.writeFileSync(path.join(root, 'video', 'poster.jpg'), Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 88 }, E)).data, 'base64'));
+      console.log('stills: preview.jpg, video/poster.jpg');
+      return;
+    }
+    const total = ENCODE_ONLY ?JSON.parse(fs.readFileSync(path.join(work, 'manifest.json'), 'utf8')).frames.length : await film();
     if (!total) return;
 
     // ---------- the recording ----------

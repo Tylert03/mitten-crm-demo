@@ -13,9 +13,9 @@
     const { fps, width: W, height: H, scale: S, band, captions, images, frames } = m;
     const canvas = document.getElementById('c'); canvas.width = W; canvas.height = H;
     const g = canvas.getContext('2d', { alpha: false });
-    const GOLD = '#d5ae4c', INK = '#141414', FONT = 'Arial, Helvetica, sans-serif';
-    const logo = await createImageBitmap(await (await fetch('/img/mitten-logo.png')).blob());
-    const LOGO = [0.14, 0.32, 0.72, 0.36]; // the part of the square logo file that holds the mark
+    const BLUE = '#3497ed', INK = '#141414', FONT = 'Arial, Helvetica, sans-serif';
+    const logo = await createImageBitmap(await (await fetch('/img/xpert-crm-logo-dark.png')).blob());
+    const CONTACT = 'tyler@theclaimx.com';
 
     const cache = new Map();
     const picture = async (i) => {
@@ -29,7 +29,7 @@
     const fit = (text, size, weight, max) => { let s = size; do { g.font = `${weight} ${s}px ${FONT}`; s -= 1; } while (g.measureText(text).width > max && s > 12); };
     const pointer = (x, y, press) => {
       const k = S * 1.25;
-      if (press > 0) { g.save(); g.globalAlpha = 0.75 * (1 - press); g.strokeStyle = GOLD; g.lineWidth = 3 * S; g.beginPath(); g.arc(x, y, (6 + 22 * press) * S, 0, Math.PI * 2); g.stroke(); g.restore(); }
+      if (press > 0) { g.save(); g.globalAlpha = 0.75 * (1 - press); g.strokeStyle = BLUE; g.lineWidth = 3 * S; g.beginPath(); g.arc(x, y, (6 + 22 * press) * S, 0, Math.PI * 2); g.stroke(); g.restore(); }
       g.save(); g.translate(x, y); const dip = press > 0 && press < 0.5 ? 0.9 : 1; g.scale(k * dip, k * dip);
       g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 5 * S; g.shadowOffsetY = 1.5 * S;
       g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 17); g.lineTo(4.2, 13.2); g.lineTo(7, 19.6); g.lineTo(9.6, 18.5); g.lineTo(6.9, 12.2); g.lineTo(12.4, 12.2); g.closePath();
@@ -37,14 +37,14 @@
     };
     const bandBar = (cap, a) => {
       const h = band * S, top = H - h;
-      g.fillStyle = INK; g.fillRect(0, top, W, h); g.fillStyle = GOLD; g.fillRect(0, top, W, 3 * S);
+      g.fillStyle = INK; g.fillRect(0, top, W, h); g.fillStyle = BLUE; g.fillRect(0, top, W, 3 * S);
       // the mark, small, at the right
-      const lh = h * 0.62, lw = lh * (LOGO[2] / LOGO[3]) * (logo.width / logo.height);
-      g.drawImage(logo, LOGO[0] * logo.width, LOGO[1] * logo.height, LOGO[2] * logo.width, LOGO[3] * logo.height, W - lw - 28 * S, top + (h - lh) / 2 + 1.5 * S, lw, lh);
+      const lh = h * 0.46, lw = lh * (logo.width / logo.height);
+      g.drawImage(logo, W - lw - 30 * S, top + (h - lh) / 2 + 1.5 * S, lw, lh);
       if (cap < 0 || a <= 0) return;
       const [label, text] = captions[cap];
       g.save(); g.globalAlpha = a; g.textBaseline = 'middle'; const mid = top + h / 2 + 1.5 * S, x0 = 32 * S;
-      g.font = `700 ${13 * S}px ${FONT}`; g.fillStyle = GOLD; const lab = label.toUpperCase();
+      g.font = `700 ${13 * S}px ${FONT}`; g.fillStyle = BLUE; const lab = label.toUpperCase();
       try { g.letterSpacing = `${1.4 * S}px`; } catch {}
       g.fillText(lab, x0, mid); const lwid = g.measureText(lab).width; try { g.letterSpacing = '0px'; } catch {}
       g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x0 + lwid + 16 * S, mid - 13 * S, 1.5 * S, 26 * S);
@@ -53,21 +53,21 @@
     };
     const card = (which, a) => {
       g.save(); g.globalAlpha = a; g.fillStyle = '#0d0d0d'; g.fillRect(0, 0, W, H);
-      const grad = g.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, W * 0.55); grad.addColorStop(0, 'rgba(213,174,76,.16)'); grad.addColorStop(1, 'rgba(213,174,76,0)'); g.fillStyle = grad; g.fillRect(0, 0, W, H);
-      const lw = 430 * S, lh = lw * (LOGO[3] / LOGO[2]) * (logo.height / logo.width);
-      g.drawImage(logo, LOGO[0] * logo.width, LOGO[1] * logo.height, LOGO[2] * logo.width, LOGO[3] * logo.height, (W - lw) / 2, H * 0.13, lw, lh);
+      const grad = g.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, W * 0.55); grad.addColorStop(0, 'rgba(52,151,237,.2)'); grad.addColorStop(1, 'rgba(52,151,237,0)'); g.fillStyle = grad; g.fillRect(0, 0, W, H);
+      const lw = 500 * S, lh = lw * (logo.height / logo.width);
+      g.drawImage(logo, (W - lw) / 2, H * 0.2, lw, lh);
       g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const cx = W / 2;
-      const small = (t, y) => { g.font = `700 ${14 * S}px ${FONT}`; g.fillStyle = GOLD; try { g.letterSpacing = `${3 * S}px`; } catch {} g.fillText(t, cx, y); try { g.letterSpacing = '0px'; } catch {} };
+      const small = (t, y) => { g.font = `700 ${14 * S}px ${FONT}`; g.fillStyle = BLUE; try { g.letterSpacing = `${3 * S}px`; } catch {} g.fillText(t, cx, y); try { g.letterSpacing = '0px'; } catch {} };
       if (which === 0) {
-        small('MITTEN CRM', H * 0.57);
+        small('XPERT CRM', H * 0.57);
         g.font = `700 ${44 * S}px ${FONT}`; g.fillStyle = '#fff'; g.fillText('The job board a roofing company', cx, H * 0.67); g.fillText('built for itself.', cx, H * 0.67 + 54 * S);
         g.font = `400 ${19 * S}px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('A short look at the real screens, with a sample company.', cx, H * 0.67 + 104 * S);
       } else {
         small('THIS WAS THE SHORT VERSION', H * 0.57);
         g.font = `700 ${44 * S}px ${FONT}`; g.fillStyle = '#fff'; g.fillText('See it run on your jobs.', cx, H * 0.665);
-        g.font = `400 ${19 * S}px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('Ask Mitten, door knocking, photos, payments, signing, reports and more.', cx, H * 0.665 + 44 * S);
-        const t = 'Request a walkthrough:  info@gomitten.com'; g.font = `700 ${20 * S}px ${FONT}`; const tw = g.measureText(t).width + 56 * S, by = H * 0.665 + 78 * S, bh = 52 * S;
-        g.fillStyle = GOLD; g.beginPath(); g.roundRect(cx - tw / 2, by, tw, bh, 8 * S); g.fill(); g.fillStyle = '#141414'; g.textBaseline = 'middle'; g.fillText(t, cx, by + bh / 2 + 1 * S);
+        g.font = `400 ${19 * S}px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('Ask Xpert, door knocking, photos, payments, signing, reports and more.', cx, H * 0.665 + 44 * S);
+        const t = 'Request a walkthrough:  ' + CONTACT; g.font = `700 ${20 * S}px ${FONT}`; const tw = g.measureText(t).width + 56 * S, by = H * 0.665 + 78 * S, bh = 52 * S;
+        g.fillStyle = BLUE; g.beginPath(); g.roundRect(cx - tw / 2, by, tw, bh, 8 * S); g.fill(); g.fillStyle = '#141414'; g.textBaseline = 'middle'; g.fillText(t, cx, by + bh / 2 + 1 * S);
       }
       g.restore();
     };

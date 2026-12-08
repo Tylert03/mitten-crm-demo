@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Xpert CRM logo</title>
+<script>
+// Loaded by make-logo.cjs. run('measure') reports where the letters sit in the source picture.
+const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('could not load ' + src)); i.src = src; });
+const pixels = (img) => { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); return x.getImageData(0, 0, c.width, c.height); };
+const isBlue = (d, i) => d[i + 3] > 40 && d[i + 2] > d[i] + 40;
+const isGray = (d, i) => d[i + 3] > 40 && !(d[i + 2] > d[i] + 40);
+
+async function measure() {
+  const img = await load('claimxperts-logo.png'); const im = pixels(img), { width: W, height: H, data: d } = im;
+  const blueCol = new Array(W).fill(0), grayCol = new Array(W).fill(0), blueRow = new Array(H).fill(0);
+  const colors = {};
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (isBlue(d, i)) { blueCol[x]++; blueRow[y]++; } else if (isGray(d, i)) grayCol[x]++; if (d[i + 3] === 255) { const k = d[i] + ',' + d[i + 1] + ',' + d[i + 2]; colors[k] = (colors[k] || 0) + 1; } }
+  const runs = (col) => { const out = []; let s = -1; for (let x = 0; x <= W; x++) { const on = x < W && col[x] > 0; if (on && s < 0) s = x; if (!on && s >= 0) { out.push([s, x - 1]); s = -1; } } return out; };
+  // rows the blue ink of a column range covers
+  const rows = (x0, x1, test) => { let top = H, bot = -1; for (let y = 0; y < H; y++) for (let x = x0; x <= x1; x++) if (test(d, (y * W + x) * 4)) { if (y < top) top = y; if (y > bot) bot = y; } return [top, bot]; };
+  const blueRuns = runs(blueCol).map(([a, b]) => ({ x: [a, b], y: rows(a, b, isBlue) }));
+  const grayRuns = runs(grayCol).map(([a, b]) => ({ x: [a, b], y: rows(a, b, isGray) }));
+  // stroke width: the longest horizontal blue run on a row through the middle of the letter l (2nd letter)
+  const alphaKinds = new Set(); for (let i = 3; i < d.length; i += 4) alphaKinds.add(d[i]);
+  const top = Object.entries(colors).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  return { W, H, blueRuns, grayRuns, alphaLevels: alphaKinds.size, topColors: top };
+}
+// ---- the logo ----
+// Where things sit in the source picture (from run('measure')): the X with its bolt spans x 448–719 over the whole
+// height; "p e r t" end at x 1060; the capital C is x 0–113; capitals run from y 44 to 175; strokes are 15 wide.
+const SRC = { x0: 448, x1: 1060, bolt: 532, c0: 0, c1: 113, top: 44, base: 175, stroke: 15, h: 260 };
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+// Copies a slice of the source, giving the blue ink one colour and the grey ink another. keep() can drop pixels.
+function slice(im, x0, x1, dx, out, blue, gray, keep) {
+  const { width: W, height: H, data: d } = im, o = out.data, OW = out.width;
+  for (let y = 0; y < H; y++) for (let x = x0; x <= x1; x++) {
+    const i = (y * W + x) * 4; if (!d[i + 3]) continue;
+    const b = d[i + 2] > d[i] + 40; if (keep && !keep(x, y, b)) continue;
+    const c = b ? blue : gray, j = (y * OW + (x - x0 + dx)) * 4;
+    o[j] = c[0]; o[j + 1] = c[1]; o[j + 2] = c[2]; o[j + 3] = d[i + 3];
+  }
+}
+
+// The wordmark: [X]pert CRM. "pert" and the C are the logo's own letters; R and M are drawn to the same weight.
+function wordmark(im, { blue, gray, crm }) {
+  const S = SRC, xpert = S.x1 - S.x0 + 1, space = 50, gap = 25, cW = S.c1 - S.c0 + 1, rW = 86, mW = 132;
+  const W = xpert + space + cW + gap + rW + gap + mW, H = S.h;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const out = g.createImageData(W, H);
+  slice(im, S.x0, S.x1, 0, out, rgb(blue), rgb(gray), (x, y, b) => !(b && x < S.bolt));   // the X and "pert", less the tail of the "m"
+  slice(im, S.c0, S.c1, xpert + space, out, rgb(crm), rgb(crm));                           // C
+  g.putImageData(out, 0, 0);
+  const T = S.top, B = S.base, s = S.stroke, hf = s / 2;
+  g.strokeStyle = crm; g.fillStyle = crm; g.lineWidth = s; g.lineCap = 'butt'; g.lineJoin = 'miter'; g.miterLimit = 10;
+  // R
+  let L = xpert + space + cW + gap;
+  g.save(); g.beginPath(); g.rect(L, T, rW + 4, B - T); g.clip();
+  const r = 28, bowlTop = T + hf, bowlBot = bowlTop + 2 * r, cx = L + rW - hf - r;
+  g.beginPath(); g.moveTo(L + hf, T); g.lineTo(L + hf, B); g.stroke();                       // stem
+  g.beginPath(); g.moveTo(L + hf, bowlTop); g.lineTo(cx, bowlTop); g.arc(cx, bowlTop + r, r, -Math.PI / 2, Math.PI / 2); g.lineTo(L + hf, bowlBot); g.stroke();   // bowl
+  g.beginPath(); g.moveTo(cx - 10, bowlBot - 2); g.lineTo(L + rW - hf + 4, B + 8); g.stroke();   // leg
+  g.restore();
+  // M
+  L += rW + gap;
+  g.save(); g.beginPath(); g.rect(L, T, mW, B - T); g.clip();
+  g.beginPath(); g.moveTo(L + hf, T); g.lineTo(L + hf, B); g.stroke();
+  g.beginPath(); g.moveTo(L + mW - hf, T); g.lineTo(L + mW - hf, B); g.stroke();
+  g.beginPath(); g.moveTo(L + hf + 1, T - 10); g.lineTo(L + mW / 2, B - 4); g.lineTo(L + mW - hf - 1, T - 10); g.stroke();
+  g.restore();
+  return c;
+}
+
+// The X alone, on a rounded dark tile: the tab icon and the phone icon.
+function tile(im, size, { blue, gray, bg }) {
+  const S = SRC, w = 719 - S.x0 + 1, mark = document.createElement('canvas'); mark.width = w; mark.height = S.h;
+  const mg = mark.getContext('2d'), out = mg.createImageData(w, S.h);
+  slice(im, S.x0, 719, 0, out, rgb(blue), rgb(gray), (x, y, b) => !(b && x < S.bolt) && !(b && x > 700)); mg.putImageData(out, 0, 0);
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
+  g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, size, size, size * 0.2); g.fill();
+  const k = (size * 0.7) / S.h; g.imageSmoothingQuality = 'high';
+  g.drawImage(mark, (size - w * k) / 2, (size - S.h * k) / 2, w * k, S.h * k);
+  return c;
+}
+
+const save = async (canvas, name) => { const blob = await new Promise((r) => canvas.toBlob(r, 'image/png')); await fetch('/save?name=' + name, { method: 'POST', body: blob }); return `${name} ${canvas.width}x${canvas.height}`; };
+
+async function make() {
+  const im = pixels(await load('claimxperts-logo.png'));
+  const light = { blue: '#0070bc', gray: '#4d4d4d', crm: '#4d4d4d' };          // on white: the logo's own colours
+  const dark = { blue: '#3d9df0', gray: '#dfe5ec', crm: '#f4f6f8' };           // on the CRM's dark bar
+  const done = [];
+  done.push(await save(wordmark(im, light), 'xpert-crm-logo.png'));
+  done.push(await save(wordmark(im, dark), 'xpert-crm-logo-dark.png'));
+  done.push(await save(tile(im, 512, { ...dark, bg: '#111111' }), 'xpert-icon-512.png'));
+  done.push(await save(tile(im, 180, { ...dark, bg: '#111111' }), 'apple-touch-icon.png'));
+  done.push(await save(tile(im, 64, { ...dark, bg: '#111111' }), 'favicon.png'));
+  return done.join('\n');
+}
+
+async function run(mode) { if (mode === 'measure') return measure(); if (mode === 'make') return make(); throw new Error('unknown mode ' + mode); }
+</script>

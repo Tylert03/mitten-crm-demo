@@ -1,7 +1,7 @@
 // The demo's own layer over the captured CRM screens: the tour bar, the links between the screens the demo carries,
 // and a short card for everything that only opens on a live walkthrough. No data is sent anywhere.
 (() => {
-  const WALKTHROUGH = 'mailto:info@gomitten.com?subject=Mitten%20CRM%20walkthrough&body=I%20looked%20at%20the%20Mitten%20CRM%20demo%20and%20would%20like%20a%20walkthrough.%0A%0ACompany%3A%20%0AName%3A%20%0APhone%3A%20';
+  const WALKTHROUGH = 'mailto:tyler@theclaimx.com?subject=Xpert%20CRM%20walkthrough&body=I%20looked%20at%20the%20Xpert%20CRM%20demo%20and%20would%20like%20a%20walkthrough.%0A%0ACompany%3A%20%0AName%3A%20%0APhone%3A%20';
   const STEPS = [['index.html', 'Dashboard'], ['jobs.html', 'Job Pipeline'], ['job.html', 'A Job File'], ['production.html', 'Production']];
   const step = Number(document.documentElement.dataset.demoStep) || 1;
 
@@ -15,7 +15,7 @@
     reports: ['Reports', 'Storm Scout matches new hail and wind reports to your past customers. Also here: commissions, collections, lien deadlines by state, sales quotas and duplicate clean-up.'],
     tasks: ['Tasks', 'Each person sees their own list. A 7 AM punch list goes to every phone and inbox.'],
     notifications: ['Notifications and @ Me', 'Type @name in any job note and that person gets it on their phone. A job’s notices go to its salesman on their own.'],
-    ask: ['Ask Mitten', 'An assistant that knows your jobs. Ask what is still owed on a job, have it draft the material order from the signed work order, or let it check a file and approve a job that meets your margin.'],
+    ask: ['Ask Xpert', 'An assistant that knows your jobs. Ask what is still owed on a job, have it draft the material order from the signed work order, or let it check a file and approve a job that meets your margin.'],
     search: ['Search', 'One box finds any job by customer, address, phone number or job number.'],
     messages: ['Messages', 'Team notes and the homeowner’s emails for this job in one thread. Reply from the CRM, attachments included.'],
     measurements: ['Measurements', 'Order a roof report, upload one, or enter the roof by hand. Estimates and material orders build from the numbers.'],
@@ -41,7 +41,7 @@
 
   // Which locked card a button belongs to, from what it says.
   const GUESS = [
-    [/ask mitten/i, 'ask'], [/search jobs, customers/i, 'search'], [/open tasks|^tasks/i, 'tasks'], [/@ ?me|notifications/i, 'notifications'],
+    [/ask xpert/i, 'ask'], [/search jobs, customers/i, 'search'], [/open tasks|^tasks/i, 'tasks'], [/@ ?me|notifications/i, 'notifications'],
     [/on my way/i, 'call'], [/advance to|job status/i, 'advance'], [/new job|add lead/i, 'new-job'],
     [/copy link|text it|email it|see what they see|turn off|homeowner.s link/i, 'portal'],
     [/new estimate|import from estimate/i, 'estimates'], [/measure roof|upload report|enter roof|enter siding|^order$/i, 'measurements'],
@@ -57,7 +57,7 @@
   // ---- the tour bar ----
   const bar = h('aside', 'demo-ui demo-bar'); bar.setAttribute('aria-label', 'About this demo');
   const about = h('div', 'demo-about');
-  about.append(h('strong', '', 'Live demo'), h('span', '', 'Real Mitten CRM screens. Sample company.'));
+  about.append(h('strong', '', 'Live demo'), h('span', '', 'Real Xpert CRM screens. Sample company.'));
   const tour = h('nav', 'demo-tour'); tour.setAttribute('aria-label', 'Demo tour');
   STEPS.forEach(([href, label], i) => { const a = h('a', i + 1 === step ? 'on' : ''); a.href = href; a.append(h('b', '', String(i + 1)), h('span', '', label)); if (i + 1 === step) a.setAttribute('aria-current', 'step'); tour.append(a); });
   const actions = h('div', 'demo-actions');
@@ -81,15 +81,15 @@
   const lock = (key) => { const [title, body, primary] = LOCKED[key] || LOCKED.more; card(primary ? 'In this demo' : 'In the full CRM', title, body, primary); };
 
   // ---- the video tour: the same screens as a 90-second film. It loads only when someone asks for it. ----
-  const film = h('dialog', 'demo-ui demo-video'); film.setAttribute('aria-label', 'Mitten CRM video tour');
+  const film = h('dialog', 'demo-ui demo-video'); film.setAttribute('aria-label', 'Xpert CRM video tour');
   let video = null;
   const play = () => {
     if (!video) {
-      const head = h('div', 'demo-video-head'), name = h('div'); name.append(h('small', '', 'Mitten CRM'), h('strong', '', 'The 90-second tour'));
+      const head = h('div', 'demo-video-head'), name = h('div'); name.append(h('small', '', 'Xpert CRM'), h('strong', '', 'The 90-second tour'));
       const x = h('button', 'demo-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close the video'); x.addEventListener('click', () => film.close());
       head.append(name, x);
       const frame = h('div', 'demo-video-frame idle');
-      video = h('video'); video.controls = true; video.playsInline = true; video.preload = 'none'; video.poster = 'video/poster.jpg'; video.src = 'video/mitten-crm-walkthrough.mp4';
+      video = h('video'); video.controls = true; video.playsInline = true; video.preload = 'none'; video.poster = 'video/poster.jpg'; video.src = 'video/xpert-crm-walkthrough.mp4';
       const start = h('button', 'demo-play'); start.type = 'button'; start.setAttribute('aria-label', 'Play the video');
       start.addEventListener('click', () => video.play());
       video.addEventListener('play', () => frame.classList.remove('idle'));
@@ -151,9 +151,9 @@
   for (const c of document.querySelectorAll('.job-card')) if (/OK-412/.test(c.textContent)) { c.classList.add('demo-open-job'); c.append(h('span', 'demo-ui demo-open-tag', 'Open this job')); }
 
   // ---- the first visit ----
-  let seen = false; try { seen = sessionStorage.getItem('mitten-demo-welcome') === '1'; sessionStorage.setItem('mitten-demo-welcome', '1'); } catch {}
+  let seen = false; try { seen = sessionStorage.getItem('xpert-demo-welcome') === '1'; sessionStorage.setItem('xpert-demo-welcome', '1'); } catch {}
   // A link that ends in #video opens straight on the video.
   if (location.hash === '#video') { history.replaceState(null, '', location.pathname); play(); }
-  else if (!seen && step === 1) card('Mitten CRM', 'The job board a roofing company built for itself.', 'These are the real screens, filled with a made-up company. Look over the dashboard, open a job, check the production board. Anything locked, we will show you live with real jobs.', ['#start', 'Start Looking']);
+  else if (!seen && step === 1) card('Xpert CRM', 'The job board a roofing company built for itself.', 'These are the real screens, filled with a made-up company. Look over the dashboard, open a job, check the production board. Anything locked, we will show you live with real jobs.', ['#start', 'Start Looking']);
   dialog.addEventListener('click', (e) => { const a = e.target.closest('a[href="#start"]'); if (a) { e.preventDefault(); dialog.close(); } });
 })();

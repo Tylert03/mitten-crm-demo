@@ -1,4 +1,4 @@
-// Fills the Mitten CRM's LOCAL test database with a made-up roofing company, so the demo pages can be captured from the
+// Fills the CRM's LOCAL test database with a made-up roofing company, so the demo pages can be captured from the
 // real CRM running on this computer. Every person, address, phone number and claim number here is invented.
 //
 //   node tools/seed-demo.cjs "<path to the CRM checkout>" --wipe-local

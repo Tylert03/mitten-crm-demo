@@ -39,18 +39,22 @@ The demo pages are still copies of the real CRM's screens. To refresh them after
 4. **Build and check.**
 
    ```
+   node tools/logo/make-logo.cjs
    node tools/build.cjs
    node tools/serve.cjs
    ```
 
-   The build stops if a page still holds anything from the computer it was captured on (its address, its sign-in
+   The first line makes the Xpert CRM logo and icons in `img/` from `tools/raw/logo/claimxperts-logo.png` (the X and
+   the letters "pert" are cut from it, "CRM" is drawn beside them); it is only needed when the logo changes.
+   The build gives every screen the demo's name (Xpert CRM, Xpert Roofing), logo and blue colour, and stops if a page
+   still holds the real company's name or anything from the computer it was captured on (its address, its sign-in
    name, or an email address that is not a made-up one). Open http://localhost:5193 and click through before publishing.
 
 5. **Put the CRM's local test database back** from the backup.
 
 ## The video tour
 
-`video/mitten-crm-walkthrough.mp4` is the same demo as a 90-second film (the "Watch the Video" button, or any demo
+`video/xpert-crm-walkthrough.mp4` is the same demo as a 90-second film (the "Watch the Video" button, or any demo
 address ending in `#video`). After the pages change, make it again:
 
 ```
@@ -59,7 +63,7 @@ node tools/video/make-video.cjs
 
 It needs only Node and the Chrome on this computer. It clicks through the demo in a hidden Chrome window, saves the
 frames, and `tools/video/encode.html` writes the .mp4 with the pointer and captions drawn on. The result lands in
-`tools/raw/video/`; copy it to `video/mitten-crm-walkthrough.mp4`. The captions are the `CAPTIONS` list at the top of
+`tools/raw/video/`; copy it to `video/xpert-crm-walkthrough.mp4`. `STILLS=1` then remakes `preview.jpg` and `video/poster.jpg`. The captions are the `CAPTIONS` list at the top of
 `make-video.cjs`. `DRY=1` checks the click path without saving pictures; `ENCODE_ONLY=1` records again from saved frames.
 
 Publishing is a push to `main`: GitHub Pages serves the repository as it is.
